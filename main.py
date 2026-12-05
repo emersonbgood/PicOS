@@ -190,7 +190,7 @@ def l_home():
     last_scr = "HOME"
 scan_and_link_apps()
 l_wallpaper()
-dw = DisplayWrapper(d)
+dw = DisplayWrapper(d.draw_square, d.draw_rect)
 
 while True:
     if T.ticks_diff(T.ticks_ms(), last_touch_time) > 60000 and scr != "WALLPAPER":
@@ -318,5 +318,7 @@ while True:
                 txt("CLOSE", 80, 255, 2, 0xFFFF)
                 rect(165, 240, 105, 50, 0xFD20)
                 txt("REBOOT", 190, 255, 2, 0xFFFF)
+    if scr in active_plugins and hasattr(active_plugins[scr], "update"):
+        active_plugins[scr].update(dw, txt)
     T.sleep_ms(15)
 
