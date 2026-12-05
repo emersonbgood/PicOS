@@ -41,12 +41,12 @@ FONTS = {
 }
 N = [["1","2","3"], ["4","5","6"], ["7","8","9"], ["CLR","0","OK"]]
 class DisplayWrapper:
-    def __init__(self, lcd):
-        self.lcd = lcd
-        self.draw_square = lcd.draw_square
-        self.lcd_fill = lcd.lcd_fill
+    def __init__(self, draw_func, rect_func):
+        self.draw_square = draw_func
+        self.draw_rect = rect_func
+
     def __getattr__(self, name):
-        return getattr(self.lcd, name)
+        return self.draw_square
 
 def rect(x1, y1, w, h, col):
     if d.headless:
