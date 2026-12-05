@@ -1,0 +1,10 @@
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_calc.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_files.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_info.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_notes.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_paint.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_photos.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_pico_dash.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_setup.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_store.py
+Files|none|https://raw.githubusercontent.com/emersonbgood/PicOS/main/app_clock.py
