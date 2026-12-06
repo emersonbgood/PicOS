@@ -4,3 +4,5 @@ Notes|app_notes.py
 Info|app_info.py
 Paint|app_paint.py
 Geometry Dash|app_pico_dash.py
+Photos|app_photos.py
+Settings|app_setup.py
