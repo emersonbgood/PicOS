@@ -1,7 +1,8 @@
 # Created By: Eli Blackburn Daniels [(i)AI]
 APP_NAME = "PICO DASH"
 ICON_COLOR = 0x07FF
-ICON_IMAGE = ""
+ICON_IMAGE = "icon_pico_dash.txt"
+desc = "[AI usage in creation of this project]"
 import time
 BLACK = 0x0000
 WHITE = 0xFFFF
@@ -193,3 +194,4 @@ def update(display, txt):
         _text("GAME OVER", 93, 195, 3, WHITE)
         _text("SCORE " + str(_score), 112, 235, 2, CYAN)
         _text("TAP TO RETRY", 98, 305, 2, YELLOW)
+
