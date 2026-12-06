@@ -1,7 +1,7 @@
 import os, machine, time
 
 APP_NAME = "Files"
-APP_ICON = "icon_files.txt"  # Bright Orange folder icon
+ICON_IMAGE = "icon_files.txt"  # Bright Orange folder icon
 
 # --- SD CARD SPI PIN CONFIG ---
 # Update these pins if your SD card reader is wired differently!
