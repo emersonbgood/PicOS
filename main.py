@@ -1,29 +1,39 @@
 import sys, select
 import machine as M, time as T, os, waveshare as V, gc
-
+confirm_cb, confirm_redraw = None, None
 W, B, cc, t_act = False, False, False, False
 scr, last_scr, pin, page, gx, gy, active_plugins = "WALLPAPER", "NONE", "", 0, 0, 0, {}
 last_touch_time, last_min = T.ticks_ms(), ""
 
 try:
-    import network
+    import network, time
     w = network.WLAN(network.STA_IF)
-    w.active(False)
+    w.active(True)
+    time.sleep(2)
+    print("Networks found:", [n[0].decode() for n in w.scan()])
+    w.connect("tBear","Laurel610")
+    for _ in range(20):
+        if w.isconnected():
+            break
+        T.sleep_ms(500)
     W = w.isconnected()
+    print("Wi-Fi connected:", W, w.ifconfig() if W else w.status())
 except Exception:
     pass
+
 t = V.touch_ft6336u()
 f = None if t.headless else M.SPI(1, 20_000_000, polarity=0, phase=0, sck=M.Pin(10), mosi=M.Pin(11), miso=M.Pin(12))
 d = V.lcd_st7796(f, headless=t.headless)
 rtc = M.RTC()
+
 if rtc.datetime()[4:6] == (0, 0):
     rtc.datetime((2026, 12, 1, 1, 12, 0, 0, 0))
-
 for p in ['/photos', '/notes', '/icons']:
     try:
         os.mkdir(p)
     except OSError:
         pass
+
 FONTS = {
     'A':[0x18,0x3C,0x66,0x7E,0x66,0x66,0x66,0x00], 'B':[0x7C,0x66,0x7C,0x66,0x66,0x7C,0x00,0x00], 'C':[0x3C,0x66,0x60,0x60,0x60,0x66,0x3C,0x00], 'D':[0x78,0x6C,0x66,0x66,0x66,0x6C,0x78,0x00],
     'E':[0x7E,0x60,0x7C,0x60,0x60,0x7E,0x00,0x00], 'F':[0x7E,0x60,0x7C,0x60,0x60,0x60,0x00,0x00], 'G':[0x3C,0x66,0x60,0x6E,0x66,0x66,0x3C,0x00], 'H':[0x66,0x66,0x7E,0x66,0x66,0x66,0x66,0x00],
@@ -39,7 +49,9 @@ FONTS = {
     '>':[0x60,0x30,0x18,0x0C,0x18,0x30,0x60,0x00], '(':[0x18,0x30,0x60,0x60,0x60,0x30,0x18,0x00], ')':[0x60,0x30,0x18,0x18,0x18,0x30,0x60,0x00], '[':[0x3C,0x30,0x30,0x30,0x30,0x30,0x3C,0x00],
     ']':[0x3C,0x0C,0x0C,0x0C,0x0C,0x0C,0x3C,0x00], '!':[0x18,0x18,0x18,0x18,0x18,0x00,0x18,0x00]
 }
+
 N = [["1","2","3"], ["4","5","6"], ["7","8","9"], ["CLR","0","OK"]]
+
 class DisplayWrapper:
     def __init__(self, draw_func, rect_func):
         self.draw_square = draw_func
@@ -52,7 +64,7 @@ def rect(x1, y1, w, h, col):
     if d.headless:
         return
     d.set_windows(x1, y1, min(319, x1 + w - 1), min(479, y1 + h - 1))
-    buf = bytearray([col >> 8, col & 0xFF]) * w
+    buf = bytes([col >> 8, col & 0xFF]) * w
     d.dc(1); d.cs(0)
     for _ in range(h): d.bus.write(buf)
     d.cs(1)
@@ -93,6 +105,43 @@ def bar(title="PICO OS"):
     else:
         txt(f"{title} P.{page+1}" if scr == "HOME" else title, 15, 30, 2, 0xFFE0)
 
+def round_rect(x, y, w, h, col):
+    rect(x + 4, y, w - 8, h, col)
+    rect(x, y + 4, w, h - 8, col)
+    rect(x + 2, y + 1, w - 4, h - 2, col)
+    rect(x + 1, y + 2, w - 2, h - 4, col)
+
+def confirm_delete(item_name, on_yes, on_redraw):
+    global confirm_cb, confirm_redraw
+    confirm_cb = on_yes
+    confirm_redraw = on_redraw
+    # Draw iOS-style alert modal
+    round_rect(30, 145, 260, 175, 0x2104)
+    rect(34, 149, 252, 167, 0xFFFF)
+    txt("Delete Item?", 64, 162, 2, 0x18E3)
+    lbl = item_name[:14]
+    txt(lbl, 160 - (len(lbl) * 8), 192, 2, 0x7BEF)
+    txt("Cannot be undone", 38, 216, 1, 0xF800)
+    # Cancel & Delete buttons
+    round_rect(44, 252, 108, 42, 0xEF7D)
+    txt("CANCEL", 50, 265, 2, 0x18E3)
+    round_rect(168, 252, 108, 42, 0xF800)
+    txt("DELETE", 174, 265, 2, 0xFFFF)
+
+def call_app(mod, func_name, *args):
+    fn = getattr(mod, func_name, None)
+    if not fn:
+        return None
+    for n in range(len(args) + 4):
+        try:
+            test_args = args[:n] if n <= len(args) else args + (0,) * (n - len(args))
+            return fn(*test_args)
+        except TypeError as e:
+            msg = str(e)
+            # Only retry if the error says "but X were given" matching our exact n!
+            if not (msg.startswith("function takes") and f"but {n} were given" in msg):
+                raise e
+
 def scan_and_link_apps():
     global active_plugins
     import sys
@@ -126,9 +175,11 @@ def draw_txt_icon(f_name, kx, ky):
             if not line:
                 continue
             for c_idx in range(0, len(line), 4):
-                hx = line[c_idx:c_idx+4]
+                hx = line[c_idx:c_idx+4].upper()
                 if len(hx) < 4:
                     break
+                if hx == "F000":
+                    continue
                 rgb = int(hx, 16)
                 r, g, b = (rgb >> 8) & 0x0F, (rgb >> 4) & 0x0F, rgb & 0x0F
                 color_16bit = (((r << 1) | (r >> 3)) << 11) | (((g << 2) | (g >> 2)) << 5) | ((b << 1) | (b >> 3))
@@ -201,7 +252,7 @@ while True:
         bar("HOME")
         last_min = cur_time
     elif scr == "WALLPAPER" and cur_time != last_min:
-        rect(95, 180, 130, 35, 0x0000)
+        rect(80, 180, 165, 36, 0x0000)
         txt(cur_time, 95, 180, 4, 0xFFFF)
         last_min = cur_time
     if d.headless and select.select([sys.stdin], [], [], 0)[0]:
@@ -227,30 +278,40 @@ while True:
     coords = t.get_touch_xy()
     if coords is not None:
         last_touch_time = T.ticks_ms()
-        for co in coords:
-            x, y = co['x'], co['y']
-            if not t_act:
-                gx, gy, t_act = x, y, True
-            if cc:
+        x, y = coords[0]['x'], coords[0]['y']
+
+        # 1. Record start coordinates when finger first touches down
+        if not t_act:
+            gx, gy = x, y
+            t_act = True
+
+            # 2. Intercept confirmation dialog taps first (12 spaces!)
+            if confirm_cb is not None:
+                if 252 <= y <= 294:
+                    cb, rd = confirm_cb, confirm_redraw
+                    if 168 <= x <= 276:
+                        confirm_cb = confirm_redraw = None
+                        cb()
+                        if rd:
+                            rd()
+                    elif 44 <= x <= 152:
+                        confirm_cb = confirm_redraw = None
+                        if rd:
+                            rd()
+            elif cc:
                 if 50 <= x <= 160 and 240 <= y <= 290:
                     cc = False
                     last_scr = "NONE"
                     l_home() if scr not in ["LOCK", "WALLPAPER"] else (l_wallpaper() if scr == "WALLPAPER" else l_lock())
-                    T.sleep_ms(300)
                 elif 170 <= x <= 270 and 240 <= y <= 290:
                     M.reset()
-                break
-            if scr not in ["HOME", "LOCK", "WALLPAPER"]:
+            elif scr not in ["HOME", "LOCK", "WALLPAPER"]:
                 if 5 <= x <= 45 and 25 <= y <= 50:
                     scr = "HOME"
                     l_home()
-                    T.sleep_ms(300)
-                    break
-                if hasattr(active_plugins[scr], 'handle_touch') and active_plugins[scr].handle_touch(x, y, dw, txt) == "HOME":
+                elif call_app(active_plugins[scr], 'handle_touch', x, y, dw, txt) == "HOME":
                     scr = "HOME"
                     l_home()
-                    T.sleep_ms(300)
-                    break
             elif scr == "LOCK":
                 if 130 <= y <= 370 and 50 <= x <= 270:
                     r, c = (y - 130) // 60, (x - 50) // 80
@@ -259,7 +320,7 @@ while True:
                         if v == "CLR":
                             pin = ""
                         elif v == "OK":
-                            if pin == "1234":
+                            if pin == "3261":
                                 scr = "HOME"
                                 l_home()
                             else:
@@ -270,13 +331,9 @@ while True:
                         else:
                             if len(pin) < 4:
                                 pin += v
-                        rect(60, 80, 200, 35, 0x2104)
-                        txt("*" * len(pin), 130, 90, 2, 0xFFFF)
-                        T.sleep_ms(50)
-                        while t.get_touch_xy() is not None:
-                            t.read_touch_data()
-                            T.sleep_ms(10)
-                        break
+                        if scr == "LOCK":  # Only redraw dots if still on lock screen
+                            rect(60, 80, 200, 35, 0x2104)
+                            txt("*" * len(pin), 130, 90, 2, 0xFFFF)
             elif scr == "HOME":
                 apps = sorted(list(active_plugins.items()))
                 for idx in range(min(4, len(apps) - (page * 4))):
@@ -284,15 +341,16 @@ while True:
                     kx, ky = 55 + (idx % 2) * 150, 90 + (idx // 2) * 120
                     if kx <= x <= kx + 60 and ky <= y <= ky + 60:
                         scr = m_name
+                        last_scr = m_name
                         d.lcd_fill(0)
                         bar(getattr(mod, 'APP_NAME', "APP"))
-                        if hasattr(mod, 'load_ui'):
-                            mod.load_ui(dw, txt)
-                        T.sleep_ms(300)
+                        call_app(mod, 'load_ui', dw, txt)
                         break
+
     else:
         if t_act:
             t_act = False
+            # Swipes still fire on finger lift using (gx, gy) -> (x, y)
             if scr == "WALLPAPER" and gy - y > 60:
                 scr = "LOCK"
                 l_lock()
@@ -305,12 +363,14 @@ while True:
                     page -= 1
                     last_scr = "NONE"
                     l_home()
-            elif gx < 80 and gy > 400:
+            # Swipe diagonally up-right from bottom-left corner for Screenshot
+            elif gx < 80 and gy > 400 and (x - gx > 50 or gy - y > 50):
                 d.lcd_fill(0xFFFF)
                 T.sleep_ms(80)
                 last_scr = "NONE"
                 l_home() if scr not in ["LOCK", "WALLPAPER"] else (l_wallpaper() if scr == "WALLPAPER" else l_lock())
-            elif gx > 240 and gy < 80:
+            # Swipe diagonally down-left from top-right corner for Control Center
+            elif gx > 240 and gy < 80 and (gx - x > 50 or y - gy > 50):
                 cc = True
                 rect(40, 40, 240, 320, 0x2104)
                 txt("CONTROL CENTER", 75, 60, 2, 0x07FF)
@@ -318,6 +378,7 @@ while True:
                 txt("CLOSE", 80, 255, 2, 0xFFFF)
                 rect(165, 240, 105, 50, 0xFD20)
                 txt("REBOOT", 190, 255, 2, 0xFFFF)
+
     if scr in active_plugins and hasattr(active_plugins[scr], "update"):
         active_plugins[scr].update(dw, txt)
     T.sleep_ms(15)
