@@ -12,8 +12,8 @@ for _p in("/apps","/apps/sys"):
     if _p not in sys.path:sys.path.insert(0,_p)
 w=None
 try:
-    import network
-    w=network.WLAN(network.STA_IF);w.active(True);w.connect("tBear","Laurel610")
+    import network,secrets
+    w=network.WLAN(network.STA_IF);w.active(True);w.connect(secrets.SSID,secrets.PASS)
 except:pass
 
 rtc=M.RTC()
