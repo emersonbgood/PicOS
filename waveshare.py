@@ -1,6 +1,5 @@
 from machine import Pin, SPI, I2C
 import time
-
 LCD_WIDTH = 320
 LCD_HEIGHT = 480
 I2C_SDA = 6

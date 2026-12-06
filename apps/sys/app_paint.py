@@ -20,4 +20,3 @@ def handle_touch(x, y, display, txt):
         display.draw_square(x, y, 4, 0x07FF)
         
     return None
-

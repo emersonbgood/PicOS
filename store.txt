@@ -1,9 +1,0 @@
-Geometry Dash|app_pico_dash.py
-Files|app_files.py
-Calc|app_calc.py
-Notes|app_notes.py
-Info|app_info.py
-Paint|app_paint.py
-Photos|app_photos.py
-Settings|app_setup.py
-Time|app_time.py
