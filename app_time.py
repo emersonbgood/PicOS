@@ -42,3 +42,4 @@ def handle_touch(x, y, display, txt):
     # Continuously tick the seconds smoothly
     txt(get_time_string(), 50, 140, 4, 0xFFFF)
     return None
+
