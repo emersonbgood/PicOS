@@ -36,3 +36,4 @@ def handle_touch(x, y, display, writer):
             time.sleep_ms(250)
             return True
     return False
+
