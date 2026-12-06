@@ -1,4 +1,4 @@
-import sys,machine as M,time as T,os,waveshare as V,gc
+import sys,machine as M,time as T,os,waveshare as V,gc,framebuf
 
 W=cc=t_act=ota_ok=False
 use_24h=True
@@ -22,15 +22,25 @@ try:
 except:pass
 
 hl="--headless"in sys.argv
-d,t=V.lcd_st7796(headless=hl),V.ft6336u(headless=hl)
-if not hl:d.lcd_init();t.ft6336u_init();d.set_bl_pwm(500)
-
+d,t=V.lcd_st7796(),V.touch_ft6336u()
+if not hl:d.lcd_init()
 class DW:
     def __init__(s,l):s.lcd=l
     def draw_rect(s,x,y,w,h,c):s.lcd.draw_rect(x,y,w,h,c)
     def draw_square(s,x,y,z,c):s.lcd.draw_square(x,y,z,c)
 
-dw,rect,txt=DW(d),d.draw_rect,d.draw_text
+dw,rect=DW(d),d.draw_rect
+_fb_buf=bytearray(8)
+_fb=framebuf.FrameBuffer(_fb_buf,8,8,framebuf.MONO_HLSB)
+def txt(s,x,y,z=2,c=0xFFFF):
+    s=str(s)
+    for i,ch in enumerate(s):
+        _fb.fill(0);_fb.text(ch,0,0,1);cx=x+i*8*z
+        for r in range(8):
+            for k in range(8):
+                if _fb.pixel(k,r):rect(cx+k*z,y+r*z,z,z,c)
+
+
 N=[["1","2","3"],["4","5","6"],["7","8","9"],["CLR","0","OK"]]
 
 def rrect(x,y,w,h,c):
@@ -172,7 +182,7 @@ while True:
                     if kx<=x<=kx+60 and ky<=y<=ky+60:scr=last_scr=mn;d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt);break
     elif t_act:
         t_act=False
-        if scr=="WALLPAPER"and gy-y>60:scr="LOCK";l_lock()
+        if scr=="WALLPAPER"and gy-y>35:scr="LOCK";l_lock()
         elif 100<gy<380 and scr=="HOME":
             if gx-x>60 and(page+1)*4<len(active_plugins):page+=1;last_scr="NONE";l_home()
             elif x-gx>60 and page>0:page-=1;last_scr="NONE";l_home()

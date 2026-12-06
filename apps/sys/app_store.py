@@ -131,17 +131,32 @@ def load_ui(dw,txt):
     s_idx,det=0,None;sinst();dw.draw_rect(0,55,320,425,BG);txt("App Store",85,180,2,BL);txt("Loading...",95,215,2,MT)
     if not wok():dw.draw_rect(30,210,260,35,BG);txt("NO WIFI CONNECTED",35,215,2,0xF800);return
     try:
-        st,raw=hget(BASE+"store.txt")
-        if st==200:
-            items=[]
-            for l in raw.split("\n"):
-                l=l.strip()
-                if not l:continue
-                nm,fn=l.split("|",1)if"|"in l else(l.replace("app_","").replace(".py",""),l);fn=fn.strip()
-                if fn not in SYS:items.append({"n":nm.strip().upper(),"f":fn,"u":BASE+"apps/"+fn})
-            d_st(dw,txt)
-        else:dw.draw_rect(40,210,240,35,BG);txt(f"HTTP ERR {st}",75,215,2,0xF800)
-    except:dw.draw_rect(40,210,240,35,BG);txt("STORE LOAD ERROR",45,215,2,0xF800)
+        import re
+        gc.collect();ai=socket.getaddrinfo("https://github.com",443)[0][-1];s=socket.socket();s.settimeout(8);s.connect(ai)
+        ss=ssl.wrap_socket(s,server_hostname="https://github.com")
+        ss.write(b"GET /repos/emersonbgood/PicOS/git/trees/main?recursive=1 HTTP/1.0\r\nHost: https://github.com\r\nUser-Agent: PicOS\r\nConnection: close\r\n\r\n")
+        f=ss.readline();st=int(f.split(b" ")[1])if f and b" "in f else 500
+        while True:
+            h=ss.readline()
+            if not h or h==b"\r\n":break
+        if st!=200:ss.close();s.close();dw.draw_rect(40,210,240,35,BG);txt(f"HTTP ERR {st}",75,215,2,0xF800);return
+        buf,items="",""
+        items=[]
+        while True:
+            d=ss.read(512)
+            if not d:break
+            buf+=d.decode("utf-8","ignore")
+            while"}"in buf:
+                obj,buf=buf.split("}",1)
+                pm=re.search(r'"path"\s*:\s*"(apps/app_[^/]+\.py)"',obj)
+                if pm:
+                    fp=pm.group(1);fn=fp.split("/")[-1]
+                    if fn not in SYS:
+                        nm=fn[4:-3].replace("_"," ").upper()
+                        items.append({"n":nm,"f":fn,"u":BASE+fp})
+        ss.close();s.close();gc.collect();d_st(dw,txt)
+    except Exception as e:
+        print("Store err:",e);dw.draw_rect(40,210,240,35,BG);txt("STORE LOAD ERROR",45,215,2,0xF800)
 
 def handle_touch(x,y,dw,txt):
     global s_idx,det
