@@ -21,9 +21,8 @@ def d_lst(dw,txt):
     if s_idx>0:dw.draw_rect(16,425,85,42,GR);txt("UP",42,438,2,DK)
     if s_idx+6<len(nfs):dw.draw_rect(219,425,85,42,GR);txt("DOWN",230,438,2,DK)
 
-def d_ed(dw,txt,st=""):
-    dw.draw_rect(0,55,320,425,BG);dw.draw_rect(8,60,75,28,GR);txt("< LIST",12,67,2,DK)
-    txt(cp.split("/")[-1][:8],92,67,2,DK);dw.draw_rect(232,60,80,28,0x07E0);txt("SAVE",240,67,2,WH);dw.draw_rect(8,94,304,175,WH)
+def r_box(dw,txt,st=""):
+    dw.draw_rect(8,94,304,175,WH)
     ls,c=[],""
     for ch in ctxt:
         if ch=="\n":ls.append(c);c=""
@@ -32,6 +31,11 @@ def d_ed(dw,txt,st=""):
     ls.append(c);dp=ls[-7:]
     for i,l in enumerate(dp):txt(((l+"_")if i==len(dp)-1 else l)[:18],14,100+i*23,2,DK)
     if st:txt(st,110,250,1,0x03DF)
+
+def d_ed(dw,txt,st=""):
+    dw.draw_rect(0,55,320,425,BG);dw.draw_rect(8,60,75,28,GR);txt("< LIST",12,67,2,DK)
+    txt(cp.split("/")[-1][:8],92,67,2,DK);dw.draw_rect(232,60,80,28,0x07E0);txt("SAVE",240,67,2,WH)
+    r_box(dw,txt,st)
     for r,row in enumerate(KEYS):
         ky,ks=276+r*38,(320-len(row)*31)//2
         for i,ch in enumerate(row):kx=ks+i*31;dw.draw_rect(kx,ky,28,34,WH);txt(ch,kx+7,ky+9,2,DK)
@@ -78,17 +82,18 @@ def handle_touch(x,y,dw,txt):
         elif 232<=x<=312:
             try:
                 with open(cp,"w")as f:f.write(ctxt)
-                d_ed(dw,txt,"SAVED!")
-            except:d_ed(dw,txt,"SAVE ERROR")
+                r_box(dw,txt,"SAVED!")
+            except:r_box(dw,txt,"SAVE ERROR")
         return None
     if 276<=y<=426:
         r=(y-276)//38
         if 0<=r<4:
             row=KEYS[r];c=(x-(320-len(row)*31)//2)//31
-            if 0<=c<len(row):ctxt+=row[c].lower();d_ed(dw,txt)
+            if 0<=c<len(row):ctxt+=row[c].lower();r_box(dw,txt)
         return None
     if 430<=y<=468:
-        if 8<=x<=138:ctxt+=" ";d_ed(dw,txt)
-        elif 144<=x<=228:ctxt+="\n";d_ed(dw,txt)
-        elif 234<=x<=312 and ctxt:ctxt=ctxt[:-1];d_ed(dw,txt)
+        if 8<=x<=138:ctxt+=" ";r_box(dw,txt)
+        elif 144<=x<=228:ctxt+="\n";r_box(dw,txt)
+        elif 234<=x<=312 and ctxt:ctxt=ctxt[:-1];r_box(dw,txt)
     return None
+

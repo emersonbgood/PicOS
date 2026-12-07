@@ -132,28 +132,23 @@ def load_ui(dw,txt):
     if not wok():dw.draw_rect(30,210,260,35,BG);txt("NO WIFI CONNECTED",35,215,2,0xF800);return
     try:
         import re
-        gc.collect();ai=socket.getaddrinfo("https://github.com",443)[0][-1];s=socket.socket();s.settimeout(8);s.connect(ai)
-        ss=ssl.wrap_socket(s,server_hostname="https://github.com")
-        ss.write(b"GET /repos/emersonbgood/PicOS/git/trees/main?recursive=1 HTTP/1.0\r\nHost: https://github.com\r\nUser-Agent: PicOS\r\nConnection: close\r\n\r\n")
+        gc.collect();ai=socket.getaddrinfo("github.com",443)[0][-1];s=socket.socket();s.settimeout(8);s.connect(ai)
+        ss=ssl.wrap_socket(s,server_hostname="github.com")
+        ss.write(b"GET /emersonbgood/PicOS/tree/main/apps HTTP/1.0\r\nHost: github.com\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n")
         f=ss.readline();st=int(f.split(b" ")[1])if f and b" "in f else 500
         while True:
             h=ss.readline()
             if not h or h==b"\r\n":break
         if st!=200:ss.close();s.close();dw.draw_rect(40,210,240,35,BG);txt(f"HTTP ERR {st}",75,215,2,0xF800);return
-        buf,items="",""
-        items=[]
+        buf,seen,items="",set(),[]
         while True:
             d=ss.read(512)
             if not d:break
             buf+=d.decode("utf-8","ignore")
-            while"}"in buf:
-                obj,buf=buf.split("}",1)
-                pm=re.search(r'"path"\s*:\s*"(apps/app_[^/]+\.py)"',obj)
-                if pm:
-                    fp=pm.group(1);fn=fp.split("/")[-1]
-                    if fn not in SYS:
-                        nm=fn[4:-3].replace("_"," ").upper()
-                        items.append({"n":nm,"f":fn,"u":BASE+fp})
+            for fn in re.findall(r'apps/(app_[a-zA-Z0-9_]+\.py)',buf):
+                if fn not in SYS and fn not in seen:
+                    seen.add(fn);items.append({"n":fn[4:-3].replace("_"," ").upper(),"f":fn,"u":BASE+"apps/"+fn})
+            buf=buf[-64:]
         ss.close();s.close();gc.collect();d_st(dw,txt)
     except Exception as e:
         print("Store err:",e);dw.draw_rect(40,210,240,35,BG);txt("STORE LOAD ERROR",45,215,2,0xF800)

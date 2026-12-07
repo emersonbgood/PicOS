@@ -5,43 +5,62 @@ use_24h=True
 scr,last_scr,pin,page,x,y,gx,gy="WALLPAPER","NONE","",0,0,0,0,0
 active_plugins,cb_yes,cb_rd={},None,None
 t_last,last_min=T.ticks_ms(),""
-for _d in("/apps","/apps/sys","/apps/data","/icons"):
+
+for _d in("/apps","/apps/sys","/apps/data","/icons","/photos"):
     try:os.mkdir(_d)
     except:pass
 for _p in("/apps","/apps/sys"):
     if _p not in sys.path:sys.path.insert(0,_p)
-w=None
+
+w,SYS_PIN,INIT_BL,wp_id=None,"1234",500,0
 try:
     import network,secrets
-    w=network.WLAN(network.STA_IF);w.active(True);w.connect(secrets.SSID,secrets.PASS)
+    SYS_PIN=str(getattr(secrets,"PIN","1234"))
+    INIT_BL=int(getattr(secrets,"BL",500))
+    wp_id=int(getattr(secrets,"WP",0))
+    w=network.WLAN(network.STA_IF);w.active(True)
+    sw=getattr(secrets,"WIFI",{})
+    for n in w.scan():
+        s=n[0].decode("utf-8","ignore")
+        if s in sw:w.connect(s,sw[s]);break
 except:pass
 
 rtc=M.RTC()
 try:
-    if rtc.datetime()[0]<2026:rtc.datetime((2026,12,5,5,12,0,0,0))
+    if rtc.datetime()[0]<2026:rtc.datetime((2026,12,6,6,21,0,0,0))
 except:pass
 
 hl="--headless"in sys.argv
 d,t=V.lcd_st7796(),V.touch_ft6336u()
-if not hl:d.lcd_init()
-class DW:
-    def __init__(s,l):s.lcd=l
-    def draw_rect(s,x,y,w,h,c):s.lcd.draw_rect(x,y,w,h,c)
-    def draw_square(s,x,y,z,c):s.lcd.draw_square(x,y,z,c)
+if not hl:
+    d.lcd_init()
+    (getattr(d,"set_bl_pwm",None)or getattr(d,"bl_ctrl",lambda v:None))(INIT_BL)
 
-dw,rect=DW(d),d.draw_rect
-_fb_buf=bytearray(8)
-_fb=framebuf.FrameBuffer(_fb_buf,8,8,framebuf.MONO_HLSB)
+_cap=None
+def rect(x,y,w,h,c):
+    d.draw_rect(x,y,w,h,c)
+    if _cap is not None:_cap.append((x,y,w,h,c))
+
+class DW:
+    def draw_rect(s,x,y,w,h,c):rect(x,y,w,h,c)
+    def draw_square(s,x,y,z,c):rect(x,y,z,z,c)
+
+dw=DW()
+_fb=framebuf.FrameBuffer(bytearray(8),8,8,framebuf.MONO_HLSB)
 def txt(s,x,y,z=2,c=0xFFFF):
-    s=str(s)
-    for i,ch in enumerate(s):
+    for i,ch in enumerate(str(s)):
         _fb.fill(0);_fb.text(ch,0,0,1);cx=x+i*8*z
         for r in range(8):
             for k in range(8):
                 if _fb.pixel(k,r):rect(cx+k*z,y+r*z,z,z,c)
 
-
 N=[["1","2","3"],["4","5","6"],["7","8","9"],["CLR","0","OK"]]
+WPS=[
+    ((0,0,10),(31,15,31)),((0,10,31),(0,63,31)),((31,0,15),(31,45,0)),((0,35,15),(0,63,10)),
+    ((18,0,31),(31,10,20)),((31,20,0),(31,55,5)),((2,5,15),(10,25,31)),((25,0,5),(5,0,15)),
+    ((0,40,25),(20,63,15)),((15,15,20),(28,28,31)),((31,5,25),(10,20,31)),((5,25,5),(25,55,0)),
+    ((20,10,0),(31,40,15))
+]
 
 def rrect(x,y,w,h,c):
     rect(x+4,y,w-8,h,c);rect(x,y+4,w,h-8,c);rect(x+2,y+1,w-4,h-2,c);rect(x+1,y+2,w-2,h-4,c)
@@ -72,9 +91,9 @@ def confirm_delete(nm,yes,rd):
 def scan_apps():
     global active_plugins
     active_plugins={}
-    for folder in("/apps/sys","/apps"):
+    for fd in("/apps/sys","/apps"):
         try:
-            for fn in sorted(os.listdir(folder)):
+            for fn in sorted(os.listdir(fd)):
                 if fn.startswith("app_")and fn.endswith(".py"):
                     try:active_plugins[fn[:-3]]=__import__(fn[:-3])
                     except Exception as e:print("Err:",fn,e)
@@ -97,8 +116,10 @@ def bar(tl="PICO OS",clr=True):
 
 def draw_wp():
     if last_scr in("HOME","WALLPAPER"):return
-    for r in range(0,480,12):rect(0,r,320,12,((int(r*31/480)&31)<<11)|((int(r*15/480)&63)<<5)|(int(10+r*21/480)&31))
-    for i in range(4):rect(20+i*75,40+i*90,60,60,0x0318)
+    (r1,g1,b1),(r2,g2,b2)=WPS[wp_id%len(WPS)]
+    for r in range(0,480,12):
+        f=r/480;col=((int(r1+(r2-r1)*f)&31)<<11)|((int(g1+(g2-g1)*f)&63)<<5)|(int(b1+(b2-b1)*f)&31)
+        rect(0,r,320,12,col)
 
 def draw_ico(fn,kx,ky):
     try:
@@ -136,6 +157,25 @@ def l_home():
         lb=getattr(mod,'APP_NAME',"APP")[:8];txt(lb,kx+max(0,(60-len(lb)*16)//2),ky+70,2,0xFFFF)
     last_scr="HOME"
 
+def take_scrot():
+    global _cap,last_scr
+    _cap=[];last_scr="NONE"
+    if scr=="WALLPAPER":l_wallpaper()
+    elif scr=="LOCK":l_lock()
+    elif scr=="HOME":l_home()
+    elif scr in active_plugins:
+        mod=active_plugins[scr];d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt)
+    try:
+        with open(f"/photos/shot_{T.ticks_ms()}.pic","w")as f:
+            for op in _cap[-350:]:f.write(f"{op[0]},{op[1]},{op[2]},{op[3]},{op[4]}\n")
+    except:pass
+    _cap=None;d.lcd_fill(0xFFFF);T.sleep_ms(60);last_scr="NONE"
+    if scr=="WALLPAPER":l_wallpaper()
+    elif scr=="LOCK":l_lock()
+    elif scr=="HOME":l_home()
+    elif scr in active_plugins:
+        mod=active_plugins[scr];d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt)
+
 scan_apps();l_wallpaper()
 
 while True:
@@ -171,7 +211,7 @@ while True:
                         v=N[r][c]
                         if v=="CLR":pin=""
                         elif v=="OK":
-                            if pin=="1234":scr="HOME";l_home()
+                            if pin==SYS_PIN:scr="HOME";l_home()
                             else:pin="";txt("ERROR",110,45,2,0xF800);T.sleep_ms(500);l_lock()
                         elif len(pin)<4:pin+=v
                         if scr=="LOCK":rrect(60,78,200,36,0x2104);txt("*"*len(pin),130,88,2,0xFFFF)
@@ -180,15 +220,23 @@ while True:
                 for i in range(min(4,len(apps)-page*4)):
                     mn,mod=apps[page*4+i];kx,ky=55+(i%2)*150,90+(i//2)*120
                     if kx<=x<=kx+60 and ky<=y<=ky+60:scr=last_scr=mn;d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt);break
+        elif scr in active_plugins:
+            call_app(active_plugins[scr],'handle_drag',x,y,dw,txt)
     elif t_act:
         t_act=False
         if scr=="WALLPAPER"and gy-y>35:scr="LOCK";l_lock()
-        elif 100<gy<380 and scr=="HOME":
-            if gx-x>60 and(page+1)*4<len(active_plugins):page+=1;last_scr="NONE";l_home()
-            elif x-gx>60 and page>0:page-=1;last_scr="NONE";l_home()
-        elif gx<80 and gy>400 and(x-gx>50 or gy-y>50):d.lcd_fill(0xFFFF);T.sleep_ms(80);last_scr="NONE";l_home()if scr not in("LOCK","WALLPAPER")else(l_wallpaper()if scr=="WALLPAPER"else l_lock())
+        elif gx<70 and gy>410 and x-gx>50:take_scrot()
         elif gx>240 and gy<80 and(gx-x>50 or y-gy>50):
             cc=True;rrect(40,40,240,320,0x2104);txt("CONTROL CENTER",75,60,2,0x07FF)
             rrect(50,240,105,50,0xF800);txt("CLOSE",80,255,2,0xFFFF);rrect(165,240,105,50,0xFD20);txt("REBOOT",190,255,2,0xFFFF)
+        elif scr=="HOME"and 100<gy<380:
+            if gx-x>60 and(page+1)*4<len(active_plugins):page+=1;last_scr="NONE";l_home()
+            elif x-gx>60 and page>0:page-=1;last_scr="NONE";l_home()
+        elif scr in active_plugins:
+            mod=active_plugins[scr]
+            if gy>440 and gy-y>55 and not getattr(mod,"DISABLE_HOME_SWIPE",False):
+                scr="HOME";l_home()
+            elif abs(x-gx)>35 or abs(y-gy)>35:
+                call_app(mod,"handle_swipe",gx,gy,x,y,dw,txt)
     if scr in active_plugins:call_app(active_plugins[scr],"update",dw,txt)
     T.sleep_ms(15)

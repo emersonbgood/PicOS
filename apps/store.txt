@@ -1,1 +1,4 @@
+2048|app_2048.py
 Pico Dash|app_pico_dash.py
+Snake|app_snake.py
+Rubik's|app_rubiks.py
