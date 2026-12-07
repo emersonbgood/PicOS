@@ -141,15 +141,6 @@ def load_ui(dw,txt):
             if not h or h==b"\r\n":break
         if st!=200:ss.close();s.close();dw.draw_rect(40,210,240,35,BG);txt(f"HTTP ERR {st}",75,215,2,0xF800);return
         buf,seen,items="",set(),[]
-        while True:
-            d=ss.read(512)
-            if not d:break
-            buf+=d.decode("utf-8","ignore")
-            for fn in re.findall(r'apps/(app_[a-zA-Z0-9_]+\.py)',buf):
-                if fn not in SYS and fn not in seen:
-                    seen.add(fn);items.append({"n":fn[4:-3].replace("_"," ").upper(),"f":fn,"u":BASE+"apps/"+fn})
-            buf=buf[-64:]
-        ss.close();s.close();gc.collect();d_st(dw,txt)
     except Exception as e:
         print("Store err:",e);dw.draw_rect(40,210,240,35,BG);txt("STORE LOAD ERROR",45,215,2,0xF800)
 
