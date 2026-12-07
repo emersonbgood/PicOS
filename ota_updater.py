@@ -1,10 +1,11 @@
 import socket,ssl,os,gc,re
 GH,RAW="github.com","raw."+"githubusercontent.com"
 REPO="/emersonbgood/PicOS"
+
 def _req(host,path,stream=False):
     gc.collect();ai=socket.getaddrinfo(host,443)[0][-1];s=socket.socket();s.settimeout(8);s.connect(ai)
     ss=ssl.wrap_socket(s,server_hostname=host)
-    ss.write(f"GET {path} HTTP/1.0\r\nHost: {host}\r\nUser-Agent: PicOS\r\nConnection: close\r\n\r\n".encode())
+    ss.write(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: PicOS-OTA\r\nAccept: application/vnd.github.v3+json\r\nConnection: close\r\n\r\n".encode())
     f=ss.readline();st=int(f.split(b" ")[1])if f and b" "in f else 500
     while True:
         h=ss.readline()
@@ -16,6 +17,7 @@ def _req(host,path,stream=False):
         if not d:break
         cs.append(d)
     ss.close();s.close();gc.collect();return st,b"".join(cs).decode("utf-8","ignore")
+
 def check_and_update():
     try:
         st,ss,s=_req(GH,REPO+"/commits/main.atom",True)
