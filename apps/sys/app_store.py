@@ -131,16 +131,16 @@ def load_ui(dw,txt):
     s_idx,det=0,None;sinst();dw.draw_rect(0,55,320,425,BG);txt("App Store",85,180,2,BL);txt("Loading...",95,215,2,MT)
     if not wok():dw.draw_rect(30,210,260,35,BG);txt("NO WIFI CONNECTED",35,215,2,0xF800);return
     try:
-        import re
-        gc.collect();ai=socket.getaddrinfo("github.com",443)[0][-1];s=socket.socket();s.settimeout(8);s.connect(ai)
-        ss=ssl.wrap_socket(s,server_hostname="github.com")
-        ss.write(b"GET /emersonbgood/PicOS/tree/main/apps HTTP/1.0\r\nHost: github.com\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n")
-        f=ss.readline();st=int(f.split(b" ")[1])if f and b" "in f else 500
-        while True:
-            h=ss.readline()
-            if not h or h==b"\r\n":break
-        if st!=200:ss.close();s.close();dw.draw_rect(40,210,240,35,BG);txt(f"HTTP ERR {st}",75,215,2,0xF800);return
-        buf,seen,items="",set(),[]
+        import ota_updater
+        found=[]
+        ota_updater._walk("apps",found)
+        items=[]
+        for fp in found:
+            if fp.startswith("apps/app_")and fp.endswith(".py")and"/"not in fp[5:]:
+                fn=fp[5:]
+                if fn not in SYS:
+                    items.append({"n":fn[4:-3].replace("_"," ").upper(),"f":fn,"u":BASE+fp})
+        d_st(dw,txt)
     except Exception as e:
         print("Store err:",e);dw.draw_rect(40,210,240,35,BG);txt("STORE LOAD ERROR",45,215,2,0xF800)
 
