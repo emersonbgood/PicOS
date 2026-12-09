@@ -166,8 +166,9 @@ def take_scrot():
     elif scr in active_plugins:
         mod=active_plugins[scr];d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt)
     try:
-        with open(f"/photos/shot_{T.ticks_ms()}.pic","w")as f:
-            for op in _cap[-350:]:f.write(f"{op[0]},{op[1]},{op[2]},{op[3]},{op[4]}\n")
+        with open(f"/photos/shot_{T.ticks_ms()}.pic","wb")as f:
+            f.write(b"PIC1")
+            for op in _cap:f.write(struct.pack("<HHHHH",*op))
     except:pass
     _cap=None;d.lcd_fill(0xFFFF);T.sleep_ms(60);last_scr="NONE"
     if scr=="WALLPAPER":l_wallpaper()
