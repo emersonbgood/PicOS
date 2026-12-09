@@ -1,17 +1,19 @@
-import __main__,network,machine,time
+import __main__,network,machine,time,sys
 APP_NAME,ICON_IMAGE,ICON_COLOR="CONFIG","icon_settings.txt",0x7BEF
 BG,WH,BL,GN,RD,YL,DK,MT=0xF7BE,0xFFFF,0x03DF,0x07E0,0xF800,0xFD20,0x18E3,0x7BEF
 RL,RU=["1234567890","qwertyuiop","asdfghjkl","zxcvbnm._-"],["!@#$%^&*()","QWERTYUIOP","ASDFGHJKL","ZXCVBNM+/="]
 NUMS=[["1","2","3"],["4","5","6"],["7","8","9"],["CLR","0","OK"]]
 pg,nets,ssid,pw,pin_b,caps,msg="MAIN",[],"","","",False,""
 def lsec():
-    w,p,b={},"3261",500
+    d={"WIFI":{},"PIN":"1234","BL":500,"WP":0,"CB":0,"SV":False,"LK":20,"NGROK":""}
     try:
-        import secrets;w=dict(getattr(secrets,"WIFI",{}))
-        if hasattr(secrets,"SSID"):w[secrets.SSID]=secrets.PASS
-        p,b=str(getattr(secrets,"PIN","1234")),int(getattr(secrets,"BL",500))
+        if"secrets"in sys.modules:del sys.modules["secrets"]
+        import secrets
+        for k in d:
+            if hasattr(secrets,k):d[k]=getattr(secrets,k)
+        if hasattr(secrets,"SSID"):d["WIFI"][secrets.SSID]=secrets.PASS
     except:pass
-    return w,p,b
+    return d
 def ssec(w=None,p=None,b=None):
     cw,cp,cb=lsec()
     if w is not None:cw=w
