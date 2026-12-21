@@ -152,7 +152,7 @@ def l_lock():
 
 def l_home():
     global last_scr
-    gc.collect();draw_wp();bar("HOME",False);apps=sorted(list(active_plugins.items()))
+    gc.collect();draw_wp();bar("HOME",False);apps=sorted([(k,v)for k,v in active_plugins.items()if not getattr(v,'IS_GAME',False)])
     for i in range(min(4,len(apps)-page*4)):
         mn,mod=apps[page*4+i];kx,ky=55+(i%2)*150,90+(i//2)*120;img=getattr(mod,'ICON_IMAGE','')
         if not img or not draw_ico(img,kx,ky):rrect(kx,ky,60,60,getattr(mod,'ICON_COLOR',0x2104))
