@@ -1,6 +1,5 @@
 import random
-IS_GAME=True
-APP_NAME,ICON_IMAGE="Rubiks","icon_rubiks.txt"
+APP_NAME,ICON_IMAGE,ICON_COLOR,IS_GAME="SORT","icon_sort.txt",0x781F,True
 desc="Slide uniquely colored tiles into order on a 3x3, 4x4, or 5x5 board!"
 N,bd,cols,moves=3,[],[],0
 
@@ -19,7 +18,7 @@ def draw_cell(idx,dw):
 def new_game(n,dw,txt):
     global N,bd,cols,moves
     N,moves=n,0;cols=mk_cols(N*N-1);bd=list(range(1,N*N))+[0]
-    for _ in range(N*N*25):
+    for _ in range(N*N*30):
         z=bd.index(0);zr,zc=z//N,z%N;nb=[]
         if zr>0:nb.append(z-N)
         if zr<N-1:nb.append(z+N)
@@ -44,9 +43,9 @@ def handle_touch(x,y,dw,txt):
         sz=270//N;c,r=(x-25)//sz,(y-115)//sz
         if 0<=r<N and 0<=c<N:
             idx=r*N+c;z=bd.index(0);zr,zc=z//N,z%N
-            if abs(r-zr)+abs(c-zc)==1:
+            if idx!=z and abs(r-zr)+abs(c-zc)==1:
                 bd[z],bd[idx]=bd[idx],0;moves+=1
                 draw_cell(idx,dw);draw_cell(z,dw)
-                dw.draw_rect(25,400,270,35,0x1082)
+                dw.draw_rect(20,400,285,35,0x1082)
                 if bd==list(range(1,N*N))+[0]:txt(f"SOLVED IN {moves}!",25,405,2,0x07E0)
                 else:txt(f"MOVES: {moves}",25,405,2,0xFFFF)
