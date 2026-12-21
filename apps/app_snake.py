@@ -1,4 +1,5 @@
 import time as T,random,__main__
+IS_GAME=True
 APP_NAME,ICON_IMAGE="SNAKE","icon_snake.txt"
 desc="Classic Snake with bottom-right D-pad controls and saved high scores."
 DD=__main__.get_data_dir("snake")
