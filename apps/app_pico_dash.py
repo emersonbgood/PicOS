@@ -1,4 +1,5 @@
 import time as T,random,__main__
+IS_GAME=True
 APP_NAME,ICON_IMAGE="PICODASH","icon_pico_dash.txt"
 desc="Jump over spikes and beat your high score in this fast arcade runner!"
 DD=__main__.get_data_dir("pico_dash")
