@@ -1,4 +1,5 @@
 import random
+IS_GAME=True
 APP_NAME,ICON_IMAGE="Rubiks","icon_rubiks.txt"
 desc="Slide uniquely colored tiles into order on a 3x3, 4x4, or 5x5 board!"
 N,bd,cols,moves=3,[],[],0
