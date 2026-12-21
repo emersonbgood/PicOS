@@ -12,17 +12,19 @@ for _d in("/apps","/apps/sys","/apps/data","/icons","/photos"):
 for _p in("/apps","/apps/sys"):
     if _p not in sys.path:sys.path.insert(0,_p)
 
-w,SYS_PIN,INIT_BL,wp_id=None,"1234",500,0
+w,SYS_PIN,INIT_BL,wp_id,cb_mode,lock_sec=None,"1234",500,0,0,20
 try:
     import network,secrets
     SYS_PIN=str(getattr(secrets,"PIN","1234"))
     INIT_BL=int(getattr(secrets,"BL",500))
     wp_id=int(getattr(secrets,"WP",0))
+    cb_mode=int(getattr(secrets,"CB",0))
+    lock_sec=int(getattr(secrets,"LK",20))
     w=network.WLAN(network.STA_IF);w.active(True)
     sw=getattr(secrets,"WIFI",{})
-    for n in w.scan():
-        s=n[0].decode("utf-8","ignore")
-        if s in sw:w.connect(s,sw[s]);break
+    if sw:
+        k=next(iter(sw))
+        w.connect(k,sw[k])
 except:pass
 
 rtc=M.RTC()
