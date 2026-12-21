@@ -219,7 +219,8 @@ while True:
                         elif len(pin)<4:pin+=v
                         if scr=="LOCK":rrect(60,78,200,36,0x2104);txt("*"*len(pin),130,88,2,0xFFFF)
             elif scr=="HOME":
-                apps=sorted(list(active_plugins.items()))
+                apps=sorted([(k,v)for k,v in active_plugins.items()if not getattr(v,'IS_GAME',False)])
+
                 for i in range(min(4,len(apps)-page*4)):
                     mn,mod=apps[page*4+i];kx,ky=55+(i%2)*150,90+(i//2)*120
                     if kx<=x<=kx+60 and ky<=y<=ky+60:scr=last_scr=mn;d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt);break
