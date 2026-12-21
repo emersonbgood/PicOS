@@ -1,1 +1,1 @@
-Snoink|app_snake.py
+Weather|app_weather.py
