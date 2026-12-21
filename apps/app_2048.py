@@ -1,4 +1,5 @@
 import random,__main__
+IS_GAME=True
 APP_NAME,ICON_IMAGE="2048","icon_2048.txt"
 desc="Swipe in any direction to merge matching tiles and reach 2048!"
 DISABLE_HOME_SWIPE=True
