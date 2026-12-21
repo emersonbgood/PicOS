@@ -9,9 +9,9 @@ WMO={0:"Clear Sky",1:"Mostly Clear",2:"Partly Cloudy",3:"Overcast",45:"Foggy",48
 def fetch_wx():
     global data
     try:
-        ai=socket.getaddrinfo("https://open-meteo.com",443)[0][-1]
+        ai=socket.getaddrinfo("https://api.open-meteo.com",443)[0][-1]
         s=socket.socket();s.settimeout(8);s.connect(ai)
-        ss=ssl.wrap_socket(s,server_hostname="https://open-meteo.com")
+        ss=ssl.wrap_socket(s,server_hostname="https://api.open-meteo.com")
         path="/v1/forecast?latitude=32.37&longitude=-86.30&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=3"
         ss.write(f"GET {path} HTTP/1.0\r\nHost: https://open-meteo.com\r\nConnection: close\r\n\r\n".encode())
         while True:
