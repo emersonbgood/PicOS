@@ -5,20 +5,31 @@ KEYS=["1234567890","qwertyuiop","asdfghjkl","zxcvbnm_- "]
 q_buf,res_txt="","Search any topic!"
 
 def fetch_wiki(topic):
-    slug="_".join(w[0].upper()+w[1:]for w in topic.strip().split()if w)
-    if not slug:return"Type a topic first."
+    q="%20".join(topic.strip().split())
+    if not q:return"Type a topic first."
     try:
-        ai=socket.getaddrinfo("en.wikipedia.org",443)[0][-1]
+        host="en."+"wikipedia.org"
+        ai=socket.getaddrinfo(host,443)[0][-1]
         s=socket.socket();s.settimeout(8);s.connect(ai)
-        ss=ssl.wrap_socket(s,server_hostname="en.wikipedia.org")
-        ss.write(f"GET /api/rest_v1/page/summary/{slug} HTTP/1.0\r\nHost: en.wikipedia.org\r\nUser-Agent: PicOS/1.0\r\nConnection: close\r\n\r\n".encode())
+        ss=ssl.wrap_socket(s,server_hostname=host)
+        path=f"/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=160&redirects=1&format=json&titles={q}"
+        ss.write(f"GET {path} HTTP/1.0\r\nHost: {host}\r\nUser-Agent: PicOS/1.0\r\nConnection: close\r\n\r\n".encode())
         while True:
             h=ss.readline()
             if not h or h==b"\r\n":break
-        data=json.loads(ss.read(1500).decode("utf-8","ignore"))
+        cs=[]
+        while True:
+            d=ss.read(512)
+            if not d:break
+            cs.append(d)
         ss.close();s.close()
-        return data.get("extract","Article not found.")[:140]
-    except:return"Lookup failed."
+        pages=json.loads(b"".join(cs).decode("utf-8","ignore"))["query"]["pages"]
+        for pid,p in pages.items():
+            if pid=="-1":return"Article not found."
+            return p.get("extract","No summary.")[:140]
+        return"Article not found."
+    except Exception as e:
+        print("Wiki err:",e);return"Lookup failed."
 
 def r_box(dw,txt):
     dw.draw_rect(6,92,308,154,WH)
