@@ -1,6 +1,5 @@
-import sys,machine as M,time as T,os,waveshare as V,gc,framebuf
-
-W=cc=t_act=ota_ok=False
+import sys,machine as M,time as T,os,waveshare as V,gc,framebuf,struct,_thread
+W=cc=t_act=ota_ok=ota_ready=False
 use_24h=True
 scr,last_scr,pin,page,x,y,gx,gy="WALLPAPER","NONE","",0,0,0,0,0
 active_plugins,cb_yes,cb_rd={},None,None
