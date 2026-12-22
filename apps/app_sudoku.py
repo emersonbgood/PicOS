@@ -7,7 +7,7 @@ def gen_sudoku():
     global sol,bd,fixed,sel
     base=[((r*3+r//3+c)%9)+1 for r in range(9)for c in range(9)]
     dg=list(range(1,10))
-    for i in range(8,0,-1):j=random.randint(0,i);dg[i],dg[j]=dg[j],dg[i]
+    for i in range(2,0,-1):j=random.randint(0,i);rows[i],rows[j]=rows[j],rows[i]
     sol=[dg[v-1]for v in base]
     for b in range(3):
         rows=[b*3,b*3+1,b*3+2];random.shuffle(rows)
