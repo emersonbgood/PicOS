@@ -284,7 +284,7 @@ while True:
 
                 for i in range(min(4,len(apps)-page*4)):
                     mn,mod=apps[page*4+i];kx,ky=55+(i%2)*150,90+(i//2)*120
-                    if kx<=x<=kx+60 and ky<=y<=ky+60:scr=last_scr=mn;d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt);break
+                    if kx<=x<=kx+60 and ky<=y<=ky+60:scr=last_scr=mn;d.lcd_fill(0);bar();call_app(mod,'load_ui',dw,txt);rrect(110,472,100,6,0x7BEF);break
         elif scr in active_plugins:
             call_app(active_plugins[scr],'handle_drag',x,y,dw,txt)
     elif t_act:
