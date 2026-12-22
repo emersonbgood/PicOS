@@ -45,34 +45,35 @@ class DW:
 
 dw=DW()
 _fb=framebuf.FrameBuffer(bytearray(8),8,8,framebuf.MONO_HLSB)
-_zbg=[0]*12
-_last_bg=0
+_gbg=[0]*96
 def rect(x,y,w,h,c):
-    global _last_bg
     if cb_mode==1:
         g=(((c>>11)&31)*2+((c>>5)&63)+(c&31)*2)//4;c=((g>>1)<<11)|(g<<5)|(g>>1)
     elif cb_mode==2 and c not in(0,0xFFFF):
         c=0xFFFF if(((c>>11)&31)+((c>>5)&63)//2+(c&31))>45 else 0
-    if w>=18 and h>=10:
-        _last_bg=c
-        for r in range(max(0,y//40),min(12,(y+h-1)//40+1)):_zbg[r]=c
+    if w>=8 and h>=8:
+        c0,c1=max(0,x//40),min(7,(x+w-1)//40)
+        r0,r1=max(0,y//40),min(11,(y+h-1)//40)
+        for r in range(r0,r1+1):
+            ro=r*8
+            for col in range(c0,c1+1):_gbg[ro+col]=c
     d.draw_rect(x,y,w,h,c)
     if _cap is not None and len(_cap)<280 and(w>1 or h>1):_cap.append((x,y,w,h,c))
 
 _tbuf=bytearray(32*32*2)
 def txt(s,x,y,z=2,c=0xFFFF,bg=None):
     if z>4:z=4
-    if bg is None:
-        bg=_zbg[min(11,max(0,y//40))]
     if cb_mode==1:
         g=(((c>>11)&31)*2+((c>>5)&63)+(c&31)*2)//4;c=((g>>1)<<11)|(g<<5)|(g>>1)
     elif cb_mode==2 and c not in(0,0xFFFF):
         c=0xFFFF if(((c>>11)&31)+((c>>5)&63)//2+(c&31))>45 else 0
     w_px=8*z;sz=w_px*w_px*2
-    fhi,flo=(c>>8)&0xFF,c&0xFF;bhi,blo=(bg>>8)&0xFF,bg&0xFF
+    fhi,flo=(c>>8)&0xFF,c&0xFF
     for i,ch in enumerate(str(s)):
         _fb.fill(0);_fb.text(ch,0,0,1);cx=x+i*w_px
         if cx+w_px>320 or y+w_px>480:break
+        cb=bg if bg is not None else _gbg[min(11,max(0,(y+4*z)//40))*8+min(7,max(0,(cx+4*z)//40))]
+        bhi,blo=(cb>>8)&0xFF,cb&0xFF
         p=0
         for r in range(8):
             for _ in range(z):
