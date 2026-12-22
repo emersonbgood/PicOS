@@ -267,7 +267,7 @@ while True:
                 if 50<=x<=160 and 240<=y<=290:cc,last_scr=False,"NONE";l_home()if scr not in("LOCK","WALLPAPER")else(l_wallpaper()if scr=="WALLPAPER"else l_lock())
                 elif 170<=x<=270 and 240<=y<=290:M.reset()
             elif scr not in("HOME","LOCK","WALLPAPER"):
-                if(5<=x<=45 and 25<=y<=50)or call_app(active_plugins[scr],'handle_touch',x,y,dw,txt)=="HOME":scr="HOME";l_home()
+                if y>=470 or call_app(active_plugins[scr],'handle_touch',x,y,dw,txt)=="HOME":scr="HOME";l_home()
             elif scr=="LOCK":
                 if 130<=y<=370 and 50<=x<=270:
                     r,c=(y-130)//60,(x-50)//80
