@@ -40,9 +40,25 @@ def r_box(dw,txt):
     if c:ls.append(c)
     for i,l in enumerate(ls[:6]):txt(l,12,98+i*24,2,DK)
 
-def r_in(dw,txt):
-    dw.draw_rect(6,252,308,32,WH)
-    txt((q_buf[-17:]+"_")if q_buf else"Search Wikipedia...",12,260,2,DK if q_buf else MT)
+prev_in = ""
+
+def r_in(dw, txt, reset=False):
+    global prev_in
+    if reset:
+        dw.draw_rect(6, 252, 308, 32, WH)
+        prev_in = ""
+    cur = (q_buf[-17:] + "_") if q_buf else "Search Wikipedia..."
+    col = DK if q_buf else MT
+    # Only redraw character slots (each 16px wide at scale 2) that changed!
+    for i in range(18):
+        ch_new = cur[i] if i < len(cur) else ""
+        ch_old = prev_in[i] if i < len(prev_in) else ""
+        if ch_new != ch_old:
+            cx = 12 + i * 16
+            dw.draw_rect(cx, 258, 16, 20, WH)
+            if ch_new:
+                txt(ch_new, cx, 260, 2, col)
+    prev_in = cur
 
 def load_ui(dw,txt):
     global q_buf
