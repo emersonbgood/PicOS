@@ -48,12 +48,23 @@ class DW:
 
 dw=DW()
 _fb=framebuf.FrameBuffer(bytearray(8),8,8,framebuf.MONO_HLSB)
-def txt(s,x,y,z=2,c=0xFFFF):
+_tbuf=bytearray(32*32*2)
+def txt(s,x,y,z=2,c=0xFFFF,bg=0x0000):
+    if z>4:z=4
+    w_px=8*z;sz=w_px*w_px*2
+    fhi,flo=(c>>8)&0xFF,c&0xFF;bhi,blo=(bg>>8)&0xFF,bg&0xFF
     for i,ch in enumerate(str(s)):
-        _fb.fill(0);_fb.text(ch,0,0,1);cx=x+i*8*z
+        _fb.fill(0);_fb.text(ch,0,0,1);cx=x+i*w_px
+        if cx+w_px>320 or y+w_px>480:break
+        p=0
         for r in range(8):
-            for k in range(8):
-                if _fb.pixel(k,r):rect(cx+k*z,y+r*z,z,z,c)
+            for _ in range(z):
+                for k in range(8):
+                    on=_fb.pixel(k,r)
+                    for _ in range(z):
+                        _tbuf[p],_tbuf[p+1]=(fhi,flo)if on else(bhi,blo);p+=2
+        d.set_windows(cx,y,cx+w_px-1,y+w_px-1)
+        d.write_data(memoryview(_tbuf)[:sz])
 
 N=[["1","2","3"],["4","5","6"],["7","8","9"],["CLR","0","OK"]]
 WPS=[
@@ -174,7 +185,7 @@ def l_lock():
 
 def l_home():
     global last_scr
-    gc.collect();draw_wp();bar("HOME",False);apps=sorted([(k,v)for k,v in active_plugins.items()if not getattr(v,'IS_GAME',False)])
+    draw_wp();bar("HOME",False);apps=sorted([(k,v)for k,v in active_plugins.items()if not getattr(v,'IS_GAME',False)])
     for i in range(min(4,len(apps)-page*4)):
         mn,mod=apps[page*4+i];kx,ky=55+(i%2)*150,90+(i//2)*120;img=getattr(mod,'ICON_IMAGE','')
         if not img or not draw_ico(img,kx,ky):rrect(kx,ky,60,60,getattr(mod,'ICON_COLOR',0x2104))
