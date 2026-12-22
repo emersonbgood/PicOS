@@ -193,9 +193,10 @@ while True:
     if not ota_ok and w:
         try:
             if w.isconnected():
-                ota_ok=W=True;import ota_updater
-                if ota_updater.check_and_update():T.sleep_ms(400);M.reset()
-        except:ota_ok=True
+                ota_ok=W=True
+                _thread.start_new_thread(_bg_ota,())
+        except:
+            ota_ok=True
     if scr=="WALLPAPER"and ct!=last_min:rect(80,180,165,36,0);txt(ct,80,180,4,0xFFFF);last_min=ct
     elif scr=="HOME"and ct!=last_min:bar("HOME",True);last_min=ct
     if T.ticks_diff(T.ticks_ms(),t_last)>20000 and scr!="WALLPAPER":scr,last_scr,cc="WALLPAPER","NONE",False;l_wallpaper()
