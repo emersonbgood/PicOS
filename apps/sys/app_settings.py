@@ -52,9 +52,27 @@ def d_wifi(dw,txt):
         ry=100+i*52;dw.draw_rect(16,ry,288,46,WH);txt(s[:12],24,ry+15,2,DK)
         if s in sv:btn(dw,txt,220,ry+9,76,28,GN,"SAVED",DK,1)
         else:txt(">",282,ry+15,2,BL)
-def r_pw(dw,txt):
-    dw.draw_rect(10,96,300,38,WH);txt(pw[-16:]+"_",18,107,2,DK);dw.draw_rect(10,138,300,26,BG)
-    if msg:txt(msg[:18],16,142,2,RD)
+prev_pw = ""
+
+def r_pw(dw, txt, reset=False):
+    global prev_pw
+    if reset:
+        dw.draw_rect(10, 96, 300, 38, WH)
+        prev_pw = ""
+    cur = pw[-16:] + "_"
+    for i in range(17):
+        cn = cur[i] if i < len(cur) else ""
+        co = prev_pw[i] if i < len(prev_pw) else ""
+        if cn != co:
+            cx = 18 + i * 16
+            dw.draw_rect(cx, 105, 16, 20, WH)
+            if cn:
+                txt(cn, cx, 107, 2, DK)
+    prev_pw = cur
+    dw.draw_rect(10, 138, 300, 26, BG)
+    if msg:
+        txt(msg[:18], 16, 142, 2, RD)
+
 def d_pass(dw,txt):
     dw.draw_rect(0,55,320,425,BG);btn(dw,txt,10,60,82,28,0xEF7D,"< NETS",BL);txt(ssid[:12],102,67,2,DK);r_pw(dw,txt)
     for r,row in enumerate(RU if caps else RL):
