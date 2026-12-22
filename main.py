@@ -123,40 +123,43 @@ def draw_wp():
     for r in range(0,480,12):
         f=r/480;rect(0,r,320,12,((int(r1+(r2-r1)*f)&31)<<11)|((int(g1+(g2-g1)*f)&63)<<5)|(int(b1+(b2-b1)*f)&31))
 
+_ico_cache={}
+
 def draw_ico(fn,kx,ky):
     try:
-        buf=_ico_cache.get(fn)
+        key=(fn,ky,wp_id)
+        buf=_ico_cache.get(key)
         if buf is None:
-            with open("/icons/"+fn,"r")as f:ls=f.readlines()
-            if not ls:return False
-            h=ls[0].strip().lower();gw=int(h.split("x")[0])if"x"in h else 15;pl=ls[1:]if"x"in h else ls;sc=60//gw
-            # Pre-render 60x60 RGB565 big-endian pixel buffer once in RAM
-            buf=bytearray(60*60*2)
-            # Sample background gradient color at icon center so F000 corners blend seamlessly
-            (r1,g1,b1),(r2,g2,b2)=WPS[wp_id%len(WPS)];f=(ky+30)/480
-            bg=((int(r1+(r2-r1)*f)&31)<<11)|((int(g1+(g2-g1)*f)&63)<<5)|(int(b1+(b2-b1)*f)&31)
-            bhi,blo=(bg>>8)&0xFF,bg&0xFF
-            for i in range(0,len(buf),2):buf[i],buf[i+1]=bhi,blo
-            for r,ln in enumerate(pl[:gw]):
-                ln=ln.strip()
-                for c in range(0,min(len(ln),gw*4),4):
-                    hx=ln[c:c+4].upper()
-                    if len(hx)<4 or hx=="F000":continue
-                    rgb=int(hx,16);rv,gv,bv=(rgb>>8)&15,(rgb>>4)&15,rgb&15
-                    col=(((rv<<1)|(rv>>3))<<11)|(((gv<<2)|(gv>>2))<<5)|((bv<<1)|(bv>>3))
-                    hi,lo=(col>>8)&0xFF,col&0xFF
-                    x0,y0=(c//4)*sc,r*sc
-                    for dy in range(sc):
-                        row_off=((y0+dy)*60+x0)*2
-                        for dx in range(sc):
-                            buf[row_off+dx*2],buf[row_off+dx*2+1]=hi,lo
-            _ico_cache[fn]=buf
-        # Single bulk SPI transfer for the entire 60x60 icon (<0.15ms!)
-        d.set_windows(kx,ky,kx+59,ky+59)
-        d.write_data(buf)
+            buf=bytearray(7200)
+            bpath="/icons/"+fn[:-4]+f"_{ky}_{wp_id}.bin"
+            try:
+                with open(bpath,"rb")as bf:bf.readinto(buf)
+            except:
+                with open("/icons/"+fn,"r")as f:ls=f.readlines()
+                if not ls:return False
+                h=ls[0].strip().lower();gw=int(h.split("x")[0])if"x"in h else 15;pl=ls[1:]if"x"in h else ls;sc=60//gw
+                (r1,g1,b1),(r2,g2,b2)=WPS[wp_id%len(WPS)];f=(ky+30)/480
+                bg=((int(r1+(r2-r1)*f)&31)<<11)|((int(g1+(g2-g1)*f)&63)<<5)|(int(b1+(b2-b1)*f)&31)
+                bhi,blo=(bg>>8)&0xFF,bg&0xFF
+                for i in range(0,7200,2):buf[i],buf[i+1]=bhi,blo
+                for r,ln in enumerate(pl[:gw]):
+                    ln=ln.strip()
+                    for c in range(0,min(len(ln),gw*4),4):
+                        hx=ln[c:c+4].upper()
+                        if len(hx)<4 or hx=="F000":continue
+                        rgb=int(hx,16);rv,gv,bv=(rgb>>8)&15,(rgb>>4)&15,rgb&15
+                        col=(((rv<<1)|(rv>>3))<<11)|(((gv<<2)|(gv>>2))<<5)|((bv<<1)|(bv>>3))
+                        hi,lo=(col>>8)&0xFF,col&0xFF;x0,y0=(c//4)*sc,r*sc
+                        for dy in range(sc):
+                            ro=((y0+dy)*60+x0)*2
+                            for dx in range(sc):buf[ro+dx*2],buf[ro+dx*2+1]=hi,lo
+                try:
+                    with open(bpath,"wb")as bf:bf.write(buf)
+                except:pass
+            if len(_ico_cache)<8:_ico_cache[key]=buf
+        d.set_windows(kx,ky,kx+59,ky+59);d.write_data(buf)
         return True
-    except:
-        return False
+    except:return False
 
 def l_wallpaper():
     global last_scr,last_min
