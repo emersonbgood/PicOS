@@ -21,16 +21,37 @@ def d_lst(dw,txt):
     if s_idx>0:dw.draw_rect(16,425,85,42,GR);txt("UP",42,438,2,DK)
     if s_idx+6<len(nfs):dw.draw_rect(219,425,85,42,GR);txt("DOWN",230,438,2,DK)
 
-def r_box(dw,txt,st=""):
-    dw.draw_rect(8,94,304,175,WH)
-    ls,c=[],""
+prev_lines = [""] * 7
+
+def r_box(dw, txt, st="", reset=False):
+    global prev_lines
+    if reset:
+        dw.draw_rect(8, 94, 304, 175, WH)
+        prev_lines = [""] * 7
+    ls, c = [], ""
     for ch in ctxt:
-        if ch=="\n":ls.append(c);c=""
-        elif len(c)>=18:ls.append(c);c=ch
-        else:c+=ch
-    ls.append(c);dp=ls[-7:]
-    for i,l in enumerate(dp):txt(((l+"_")if i==len(dp)-1 else l)[:18],14,100+i*23,2,DK)
-    if st:txt(st,110,250,1,0x03DF)
+        if ch == "\n": ls.append(c); c = ""
+        elif len(c) >= 18: ls.append(c); c = ch
+        else: c += ch
+    ls.append(c)
+    dp = ls[-7:]
+    for row in range(7):
+        nl = ((dp[row] + "_") if row == len(dp) - 1 else dp[row])[:18] if row < len(dp) else ""
+        ol = prev_lines[row]
+        if nl != ol:
+            ry = 100 + row * 23
+            for col_i in range(18):
+                cn = nl[col_i] if col_i < len(nl) else ""
+                co = ol[col_i] if col_i < len(ol) else ""
+                if cn != co:
+                    cx = 14 + col_i * 16
+                    dw.draw_rect(cx, ry, 16, 20, WH)
+                    if cn:
+                        txt(cn, cx, ry, 2, DK)
+            prev_lines[row] = nl
+    if st:
+        dw.draw_rect(105, 248, 110, 14, WH)
+        txt(st, 110, 250, 1, 0x03DF)
 
 def d_ed(dw,txt,st=""):
     dw.draw_rect(0,55,320,425,BG);dw.draw_rect(8,60,75,28,GR);txt("< LIST",12,67,2,DK)
