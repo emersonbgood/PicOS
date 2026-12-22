@@ -2,15 +2,34 @@ import random,time as T,__main__
 APP_NAME,ICON_IMAGE,ICON_COLOR,IS_GAME="SHIKAKU","icon_shikaku.txt",0x03DF,True
 desc="Divide the grid into rectangles matching each clue number!"
 DD=__main__.get_data_dir("shikaku")
-COLS=[0xF800,0x07E0,0x03DF,0xFD20,0x781F,0x07FF,0xFFE0,0xF81F,0x04D2,0x8410]
+
+# (Pastel Fill, Bright Glass Rim, Top Specular Highlight)
+GLASS=[
+    (0xFDBB,0xF810,0xFFFF),(0x9FF5,0x07E8,0xE7FF),(0x9E7F,0x05BF,0xE7FF),
+    (0xFE93,0xFC60,0xFFF9),(0xDF9F,0xB81F,0xF7FF),(0x9FFF,0x07FF,0xEFFF),
+    (0xFFF3,0xFFE0,0xFFFF),(0xF6BF,0xF01F,0xFFFF),(0xFED6,0xFB40,0xFFF9),
+    (0xC7F6,0x47E8,0xEFFD)
+]
 clues,owner,prev,rects,sx,sy,cx,cy,active_rid,t0,solved,best,won={},[-1]*36,[-2]*36,[],-1,-1,-1,-1,-1,0,0,999,False
+
+def rrect(dw,x,y,w,h,c):
+    dw.draw_rect(x+3,y,w-6,h,c);dw.draw_rect(x,y+3,w,h-6,c)
+    dw.draw_rect(x+1,y+1,w-2,h-2,c)
+
+def draw_glass_tile(dw,x,y,w,h,oid):
+    if oid<0:
+        rrect(dw,x,y,w,h,0xEF7D);rrect(dw,x+1,y+1,w-2,h-2,0xFFFF)
+        return
+    fill,rim,spec=GLASS[oid%len(GLASS)]
+    rrect(dw,x,y,w,h,rim)            # Bright tinted-glass outer border
+    rrect(dw,x+2,y+2,w-4,h-4,fill)   # Soft pastel glass interior
+    dw.draw_rect(x+5,y+3,w-10,2,spec)# Top glass specular sheen
 
 def l_stats():
     global solved,best
     try:
         with open(DD+"/stats.txt")as f:
-            s,b=f.read().strip().split(",")
-            solved,best=int(s),int(b)
+            s,b=f.read().strip().split(",");solved,best=int(s),int(b)
     except:solved,best=0,999
 
 def s_stats():
@@ -19,7 +38,7 @@ def s_stats():
     except:pass
 
 def draw_footer(dw,txt,msg=""):
-    dw.draw_rect(10,415,300,45,0x1082)
+    dw.draw_rect(10,415,300,45,0x18E3)
     if msg:txt(msg,16,428,2,0x07E0)
     else:
         b_str=f"{best}s"if best<999 else"--"
@@ -46,9 +65,9 @@ def draw_diff(dw,txt):
         if oid!=prev[idx]:
             prev[idx]=oid
             r,c=idx//6,idx%6;x,y=13+c*49,108+r*49
-            col=COLS[oid%len(COLS)]if oid>=0 else 0xFFFF
-            dw.draw_rect(x,y,46,46,col)
-            if idx in clues:txt(str(clues[idx]),x+16,y+15,2,0x0000)
+            dw.draw_rect(x,y,46,46,0x2104)
+            draw_glass_tile(dw,x,y,46,46,oid)
+            if idx in clues:txt(str(clues[idx]),x+16,y+15,2,0x18E3)
 
 def check_win(dw,txt):
     global solved,best,won
@@ -64,10 +83,10 @@ def check_win(dw,txt):
 
 def load_ui(dw,txt):
     global sx,active_rid
-    l_stats();sx=active_rid=-1;gen_puz();dw.draw_rect(0,55,320,425,0x1082)
+    l_stats();sx=active_rid=-1;gen_puz();dw.draw_rect(0,55,320,425,0x18E3)
     txt("Shikaku",16,66,2,0xFFFF)
-    dw.draw_rect(224,62,86,30,0x03DF);txt("NEW",244,69,2,0xFFFF)
-    dw.draw_rect(10,105,300,300,0x2104)
+    rrect(dw,224,62,86,30,0x03DF);txt("NEW",244,69,2,0xFFFF)
+    rrect(dw,10,105,300,300,0x2104)
     draw_diff(dw,txt);draw_footer(dw,txt)
 
 def handle_touch(x,y,dw,txt):
