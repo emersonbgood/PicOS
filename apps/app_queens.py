@@ -2,30 +2,27 @@ import random
 APP_NAME,ICON_IMAGE,ICON_COLOR,IS_GAME="QUEENS","icon_queens.txt",0xFD20,True
 desc="Place 1 Queen in every row, column, and color region without touching!"
 COLS=[0xF999,0x9F99,0x99FF,0xFFE0,0xF81F,0x07FF]
-reg,usr,prev,q_cols=[0]*36,[0]*36,[None]*36,[]
+BASE=[[1,3,5,0,2,4],[2,5,1,4,0,3],[3,0,4,1,5,2],[4,2,0,5,3,1]]
+reg,usr,prev=[0]*36,[0]*36,[None]*36
 
 def gen_queens():
-    global reg,usr,prev,q_cols
-    while True:
-        cols=[];ok=True
-        for r in range(6):
-            cands=[c for c in range(6)if c not in cols and(not cols or abs(c-cols[-1])>1)]
-            if not cands:ok=False;break
-            cols.append(random.choice(cands))
-        if ok:q_cols=cols;break
+    global reg,usr,prev
+    qs=list(random.choice(BASE))
+    if random.randint(0,1):qs.reverse()
+    if random.randint(0,1):qs=[5-c for c in qs]
     reg=[-1]*36
-    for r,c in enumerate(q_cols):reg[r*6+c]=r
-        while-1 in reg:
+    for r,c in enumerate(qs):reg[r*6+c]=r
+    for _ in range(40):
+        if-1 not in reg:break
         un=[i for i,v in enumerate(reg)if v==-1]
-        for i in range(len(un)-1,0,-1):
-            j=random.randint(0,i);un[i],un[j]=un[j],un[i]
         for idx in un:
             r,c=idx//6,idx%6;nbs=[]
-            for dr,dc in[(-1,0),(1,0),(0,-1),(0,1)]:
+            for dr,dc in((-1,0),(1,0),(0,-1),(0,1)):
                 nr,nc=r+dr,c+dc
                 if 0<=nr<6 and 0<=nc<6 and reg[nr*6+nc]>=0:nbs.append(reg[nr*6+nc])
-            if nbs:reg[idx]=random.choice(nbs)
-
+            if nbs and random.randint(0,1):reg[idx]=random.choice(nbs)
+    for idx in range(36):
+        if reg[idx]==-1:reg[idx]=idx//6
     usr=[0]*36;prev=[None]*36
 
 def conflicts():
