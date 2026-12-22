@@ -38,9 +38,16 @@ if not hl:
     (getattr(d,"set_bl_pwm",None)or getattr(d,"bl_ctrl",lambda v:None))(INIT_BL)
 
 _cap=None
+_last_bg=0
 def rect(x,y,w,h,c):
+    global _last_bg
+    if w>=24 and h>=16:_last_bg=c
+    if cb_mode==1:
+        g=(((c>>11)&31)*2+((c>>5)&63)+(c&31)*2)//4;c=((g>>1)<<11)|(g<<5)|(g>>1)
+    elif cb_mode==2 and c not in(0,0xFFFF):
+        c=0xFFFF if(((c>>11)&31)+((c>>5)&63)//2+(c&31))>45 else 0
     d.draw_rect(x,y,w,h,c)
-    if _cap is not None:_cap.append((x,y,w,h,c))
+    if _cap is not None and len(_cap)<280 and(w>1 or h>1):_cap.append((x,y,w,h,c))
 
 class DW:
     def draw_rect(s,x,y,w,h,c):rect(x,y,w,h,c)
@@ -49,8 +56,13 @@ class DW:
 dw=DW()
 _fb=framebuf.FrameBuffer(bytearray(8),8,8,framebuf.MONO_HLSB)
 _tbuf=bytearray(32*32*2)
-def txt(s,x,y,z=2,c=0xFFFF,bg=0x0000):
+def txt(s,x,y,z=2,c=0xFFFF,bg=None):
     if z>4:z=4
+    if bg is None:
+        if scr in("HOME","LOCK","WALLPAPER")and y>=52:
+            (r1,g1,b1),(r2,g2,b2)=WPS[wp_id%len(WPS)];f=(y+4*z)/480
+            bg=((int(r1+(r2-r1)*f)&31)<<11)|((int(g1+(g2-g1)*f)&63)<<5)|(int(b1+(b2-b1)*f)&31)
+        else:bg=_last_bg
     w_px=8*z;sz=w_px*w_px*2
     fhi,flo=(c>>8)&0xFF,c&0xFF;bhi,blo=(bg>>8)&0xFF,bg&0xFF
     for i,ch in enumerate(str(s)):
