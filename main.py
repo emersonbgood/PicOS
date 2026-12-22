@@ -179,6 +179,14 @@ def take_scrot():
         mod=active_plugins[scr];d.lcd_fill(0);bar(getattr(mod,'APP_NAME',"APP"));call_app(mod,'load_ui',dw,txt)
 
 scan_apps();l_wallpaper()
+def _bg_ota():
+    global ota_ready
+    try:
+        import ota_updater
+        if ota_updater.check_and_update():
+            ota_ready=True
+    except:
+        pass
 
 while True:
     ct=get_time()
