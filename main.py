@@ -138,12 +138,13 @@ def bar(tl="PICO OS",clr=True):
     global W
     try:W=w.isconnected()if w else False
     except:W=False
-    rect(0,0,320,20,0x5AEB);txt(get_time(),5,2,2,0xFFFF);txt("WIFI"if W else"2W",240,2,2,0x07E0)
-    txt("UPD"if ota_ready else("WIFI"if W else"2W"),240,2,2,0xFFE0 if ota_ready else 0x07E0)
-    if scr not in("HOME","LOCK","WALLPAPER"):rect(5,25,40,25,0xF800);txt("<",18,30,2,0xFFFF);txt(tl,60,30,2,0x07FF)
-    elif tl:
-        if clr:rect(0,20,320,32,0)
-        txt(f"{tl} P.{page+1}"if scr=="HOME"else tl,15,30,2,0xFFE0)
+    rect(0,0,320,20,0x5AEB)
+    txt(get_time(),5,2,2,0xFFFF,0x5AEB)
+    txt("UPD"if ota_ready else("WIFI"if W else"2W"),240,2,2,0xFFE0 if ota_ready else 0x07E0,0x5AEB)
+    if scr=="HOME":
+        txt(f"HOME P.{page+1}",15,28,2,0xFFE0)
+    elif scr not in("LOCK","WALLPAPER"):
+        rrect(110,472,100,6,0x7BEF)
 
 def draw_wp():
     if last_scr in("HOME","WALLPAPER"):return
