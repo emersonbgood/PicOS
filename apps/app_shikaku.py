@@ -1,12 +1,33 @@
-import random
+import random,time as T,__main__
 APP_NAME,ICON_IMAGE,ICON_COLOR,IS_GAME="SHIKAKU","icon_shikaku.txt",0x03DF,True
 desc="Divide the grid into rectangles matching each clue number!"
+DD=__main__.get_data_dir("shikaku")
 COLS=[0xF800,0x07E0,0x03DF,0xFD20,0x781F,0x07FF,0xFFE0,0xF81F,0x04D2,0x8410]
-clues,owner,prev,rects,sx,sy,cx,cy,active_rid={},[-1]*36,[-2]*36,[],-1,-1,-1,-1,-1
+clues,owner,prev,rects,sx,sy,cx,cy,active_rid,t0,solved,best,won={},[-1]*36,[-2]*36,[],-1,-1,-1,-1,-1,0,0,999,False
+
+def l_stats():
+    global solved,best
+    try:
+        with open(DD+"/stats.txt")as f:
+            s,b=f.read().strip().split(",")
+            solved,best=int(s),int(b)
+    except:solved,best=0,999
+
+def s_stats():
+    try:
+        with open(DD+"/stats.txt","w")as f:f.write(f"{solved},{best}")
+    except:pass
+
+def draw_footer(dw,txt,msg=""):
+    dw.draw_rect(10,415,300,45,0x1082)
+    if msg:txt(msg,16,428,2,0x07E0)
+    else:
+        b_str=f"{best}s"if best<999 else"--"
+        txt(f"WINS:{solved} BEST:{b_str}",16,428,2,0xFFE0)
 
 def gen_puz():
-    global clues,owner,prev,rects
-    owner,prev,rects,clues=[-1]*36,[-2]*36,[],{}
+    global clues,owner,prev,rects,t0,won
+    owner,prev,rects,clues,t0,won=[-1]*36,[-2]*36,[],{},T.ticks_ms(),False
     unvis=set(range(36))
     while unvis:
         s=min(unvis);r0,c0=s//6,s%6;cands=[]
@@ -20,7 +41,6 @@ def gen_puz():
         clues[random.choice(pick)]=len(pick)
 
 def draw_diff(dw,txt):
-    # Redraws ONLY the cells whose color changed since last frame!
     for idx in range(36):
         oid=owner[idx]
         if oid!=prev[idx]:
@@ -31,20 +51,24 @@ def draw_diff(dw,txt):
             if idx in clues:txt(str(clues[idx]),x+16,y+15,2,0x0000)
 
 def check_win(dw,txt):
-    if-1 in owner:return
+    global solved,best,won
+    if won or-1 in owner:return
     for r0,c0,r1,c1 in rects:
         cells=[r*6+c for r in range(r0,r1+1)for c in range(c0,c1+1)]
         cs=[clues[k]for k in cells if k in clues]
         if len(cs)!=1 or cs[0]!=len(cells):return
-    dw.draw_rect(10,415,300,45,0x1082);txt("PUZZLE SOLVED!",35,428,2,0x07E0)
+    won=True;sec=max(1,T.ticks_diff(T.ticks_ms(),t0)//1000)
+    solved+=1
+    if sec<best:best=sec
+    s_stats();draw_footer(dw,txt,f"SOLVED IN {sec}s!")
 
 def load_ui(dw,txt):
     global sx,active_rid
-    sx=active_rid=-1;gen_puz();dw.draw_rect(0,55,320,425,0x1082)
+    l_stats();sx=active_rid=-1;gen_puz();dw.draw_rect(0,55,320,425,0x1082)
     txt("Shikaku",16,66,2,0xFFFF)
     dw.draw_rect(224,62,86,30,0x03DF);txt("NEW",244,69,2,0xFFFF)
     dw.draw_rect(10,105,300,300,0x2104)
-    draw_diff(dw,txt);txt("TAP OR DRAG BOXES",16,428,2,0x7BEF)
+    draw_diff(dw,txt);draw_footer(dw,txt)
 
 def handle_touch(x,y,dw,txt):
     global sx,sy,cx,cy,owner,rects,active_rid
