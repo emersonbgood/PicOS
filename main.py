@@ -110,6 +110,7 @@ def bar(tl="PICO OS",clr=True):
     try:W=w.isconnected()if w else False
     except:W=False
     rect(0,0,320,20,0x5AEB);txt(get_time(),5,2,2,0xFFFF);txt("WIFI"if W else"2W",240,2,2,0x07E0)
+    txt("UPD"if ota_ready else("WIFI"if W else"2W"),240,2,2,0xFFE0 if ota_ready else 0x07E0)
     if scr not in("HOME","LOCK","WALLPAPER"):rect(5,25,40,25,0xF800);txt("<",18,30,2,0xFFFF);txt(tl,60,30,2,0x07FF)
     elif tl:
         if clr:rect(0,20,320,32,0)
