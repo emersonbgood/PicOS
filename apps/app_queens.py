@@ -15,15 +15,17 @@ def gen_queens():
         if ok:q_cols=cols;break
     reg=[-1]*36
     for r,c in enumerate(q_cols):reg[r*6+c]=r
-    while-1 in reg:
+        while-1 in reg:
         un=[i for i,v in enumerate(reg)if v==-1]
-        random.shuffle(un)
+        for i in range(len(un)-1,0,-1):
+            j=random.randint(0,i);un[i],un[j]=un[j],un[i]
         for idx in un:
             r,c=idx//6,idx%6;nbs=[]
             for dr,dc in[(-1,0),(1,0),(0,-1),(0,1)]:
                 nr,nc=r+dr,c+dc
                 if 0<=nr<6 and 0<=nc<6 and reg[nr*6+nc]>=0:nbs.append(reg[nr*6+nc])
             if nbs:reg[idx]=random.choice(nbs)
+
     usr=[0]*36;prev=[None]*36
 
 def conflicts():
